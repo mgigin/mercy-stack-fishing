@@ -1,7 +1,8 @@
 // HUD: banner rule, PLAN equation, NEXT/THEN intent, giant numbers,
 // ledger rail and footer counts. Every figure is computed from config.
 import { LURES, RULE, SPOTS, SPECIES, TOOLS, bankValue, baseCoins, footerLine, mercyMul } from './config.js';
-import { ledgerTotal, snapLimit } from './state.js';
+import { ledgerTotal, mercyCap, snapLimit } from './state.js';
+import { reelPull } from './fight.js';
 import { RAIL_X, W, H } from './scene.js';
 
 const NAVY = '#173f57';
@@ -33,15 +34,16 @@ export function drawHud(ctx, state) {
   if (state.mode === 'shop') shopPanel(ctx, state);
   if (state.mode === 'won') wonPanel(ctx, state);
   if (state.mode === 'choice') choicePanel(ctx, state);
+  if (state.mode === 'dayend') dayEndPanel(ctx, state);
 }
 
 function topBar(ctx, state) {
   ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 56);
   text(ctx, 'MERCY STACK', 22, 39, 30, '#ffd166', 900);
-  const clock = 8 * 60 + (RULE.dayMinutes - state.minutesLeft);
+  const clock = 8 * 60 + Math.floor((state.dayLength ?? RULE.dayMinutes) - state.minutesLeft);
   const hh = String(Math.floor(clock / 60)).padStart(2, '0');
   const mm = String(clock % 60).padStart(2, '0');
-  text(ctx, `DAY 1 · ${hh}:${mm} · ${state.minutesLeft} MIN LEFT`, 292, 38, 23, CREAM);
+  text(ctx, `DAY 1 · ${hh}:${mm} · ${Math.ceil(state.minutesLeft)} MIN LEFT`, 292, 38, 23, CREAM);
   text(ctx, `${state.coins}c`, 700, 39, 29, '#ffd166', 900);
   text(ctx, `CAUGHT ${state.caught}`, 800, 38, 23, CREAM);
   text(ctx, `GOAL ${state.dayWorth}/${RULE.goalCoins}c`, 962 + 18, 38, 23, '#ffd166', 900);
@@ -60,21 +62,26 @@ function planStrip(ctx, state) {
 function fishLabels(ctx, state) {
   const fish = state.fish;
   const bank = bankValue(fish, state.stack);
-  text(ctx, `+${bank}c`, 766, 252, 72, CORAL, 900, 'center');
+  text(ctx, `+${bank}c`, 766, 242, 66, CORAL, 900, 'center');
   box(ctx, 664, 266, 204, 44, NAVY);
   text(ctx, `${fish.kg.toFixed(1)} KG`, 766, 299, 32, '#ffd166', 900, 'center');
   box(ctx, 252, 540, 540, 50, CREAM, NAVY);
   const boss = fish.boss ? ' · BOSS' : '';
-  text(ctx, `${fish.name.toUpperCase()}${boss} · ${state.distance} m OUT`, 522, 574, 24, NAVY, 900, 'center');
+  text(ctx, `${fish.name.toUpperCase()}${boss} · ${Number(state.distance.toFixed(1))} m OUT`, 522, 574, 24, NAVY, 900, 'center');
 }
 function intentChips(ctx, state) {
   if (!state.intent) return;
+  // DIVE answer is -6 x reelPull in fight.js, so the chip prints that
+  // exact figure for the lure and reel actually equipped.
+  const dive = `HOLD -${Number((6 * reelPull(state)).toFixed(2))}m`;
+  const answer = state.intent.answer.replace('HOLD -6m', dive);
+  const thenAnswer = state.intent.thenAnswer.replace('HOLD -6m', dive);
   box(ctx, 22, 198, 438, 46, NAVY);
-  text(ctx, `NEXT: ${state.intent.next} — ${state.intent.answer}`, 38, 229, 22, '#ffd166', 900);
+  text(ctx, `NEXT: ${state.intent.next} — ${answer}`, 38, 229, 22, '#ffd166', 900);
   box(ctx, 22, 252, 438, 46, CREAM, NAVY);
-  text(ctx, `THEN: ${state.intent.then} — ${state.intent.thenAnswer}`, 38, 283, 22, NAVY, 900);
+  text(ctx, `THEN: ${state.intent.then} — ${thenAnswer}`, 38, 283, 22, NAVY, 900);
   box(ctx, 22, 306, 438, 42, '#ffd166', NAVY);
-  text(ctx, `STACK ${state.stack}/5 · RELEASE → x${mercyMul(state.stack + 1).toFixed(2)} NEXT`, 38, 335, 22, NAVY, 900);
+  text(ctx, `STACK ${state.stack}/${mercyCap(state)} · RELEASE → x${mercyMul(state.stack + 1).toFixed(2)} NEXT`, 38, 335, 22, NAVY, 900);
 }
 function bottomBar(ctx, state) {
   // Spot and lure choices.
@@ -158,6 +165,12 @@ function wonPanel(ctx, state) {
     text(ctx, row.banked ? `+${row.banked}c` : '0c', 792, y, 24, NAVY, 900, 'right');
   });
   text(ctx, `Ledger banks sum to ${ledgerTotal(state)}c · releases banked 0c and raised the stack`, 481, 632, 21, NAVY, 800, 'center');
+}
+function dayEndPanel(ctx, state) {
+  panel(ctx, 'DAY OVER — THE TIDE WINS');
+  text(ctx, `Day worth ${state.dayWorth}c of ${RULE.goalCoins}c goal`, 481, 300, 34, CORAL, 900, 'center');
+  text(ctx, `Ledger banks sum to ${ledgerTotal(state)}c · caught ${state.caught} · released ${state.released}`, 481, 360, 24, NAVY, 800, 'center');
+  text(ctx, 'A Tide Clock would have bought 120 more minutes.', 481, 420, 24, NAVY, 800, 'center');
 }
 function choicePanel(ctx, state) {
   const fish = state.fish;

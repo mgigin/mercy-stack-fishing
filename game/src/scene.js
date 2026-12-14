@@ -22,8 +22,17 @@ export function drawScene(ctx, state, t = 0) {
   dockAndAngler(ctx, state);
   if (state.fish) {
     const fx = 545, fy = 415 + Math.sin(t * 2) * 8;
-    lineToFish(ctx, fx - 190, fy - 34, state);
     drawFish(ctx, fx, fy, state.fish, 1.28, -0.3);
+    // The line ends at the mouth: same len/hgt/tilt math as drawFish,
+    // mouth local point (-len*0.47, hgt*0.06) rotated by the tilt.
+    const len = (150 + state.fish.kg * 9) * 1.28;
+    const hgt = len * 0.42;
+    const mx = -len * 0.47, my = hgt * 0.06;
+    const mouthX = fx + mx * Math.cos(-0.3) - my * Math.sin(-0.3);
+    const mouthY = fy + mx * Math.sin(-0.3) + my * Math.cos(-0.3);
+    lineToFish(ctx, mouthX, mouthY, state);
+    ctx.strokeStyle = '#173f57'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(mouthX, mouthY, 9, 0, Math.PI * 2); ctx.stroke();
     splash(ctx, fx, 478, t);
   } else {
     lineToFish(ctx, 620, 470, state);
@@ -110,7 +119,7 @@ function dockAndAngler(ctx, state) {
 }
 function lineToFish(ctx, x, y, state) {
   ctx.strokeStyle = state.tension > 80 ? '#e63946' : '#173f57';
-  ctx.lineWidth = state.tension > 80 ? 4 : 3;
+  ctx.lineWidth = state.tension > 80 ? 5 : 4;
   ctx.beginPath();
   ctx.moveTo(368, 286);
   ctx.quadraticCurveTo((368 + x) / 2, Math.min(286, y) - 46, x, y);

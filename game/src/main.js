@@ -2,7 +2,7 @@
 // stack, bank the boss. Keyboard and mouse both play; ?shot= presets are
 // the maker's screenshot states, drawn by the same code as live play.
 import { SPECIES, SPOTS, TOOLS } from './config.js';
-import { landFish, newGame, releaseFish, speciesAtSpot } from './state.js';
+import { landFish, newGame, releaseFish, speciesAtSpot, tickDay } from './state.js';
 import { INTENTS, answerIntent, hookFish, tickFight } from './fight.js';
 import { drawScene } from './scene.js';
 import { drawHud } from './hud.js';
@@ -64,7 +64,7 @@ function applyShotPreset(shot) {
 }
 
 function cast() {
-  if (state.mode !== 'ready') return;
+  if (state.mode !== 'ready' || state.minutesLeft <= 0) return;
   const pool = speciesAtSpot(state.spot);
   const lureBoost = state.lure === 3 ? 0.35 : state.lure * 0.08;
   const roll = Math.min(0.999, rng() * (1 - lureBoost) + lureBoost * rng());
@@ -75,10 +75,10 @@ function cast() {
 
 function buyTool(index) {
   const tool = TOOLS[index];
-  if (!tool || state.toolsOwned[index] || state.coins < tool.price) return;
+  if (!tool || state.toolsOwned[index] || state.coins < tool.price || state.minutesLeft <= 0) return;
   state.coins -= tool.price;
   state.toolsOwned[index] = true;
-  if (tool.dayBonus) state.minutesLeft += tool.dayBonus;
+  if (tool.dayBonus) { state.minutesLeft += tool.dayBonus; state.dayLength += tool.dayBonus; }
   state.message = `${tool.name} bought: ${tool.effect}`;
 }
 
@@ -122,7 +122,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!params.get('shot')) tickFight(state, dt, rng);
+  if (!params.get('shot')) { tickDay(state, dt); tickFight(state, dt, rng); }
   drawScene(ctx, state, now / 1000);
   drawHud(ctx, state);
   requestAnimationFrame(frame);

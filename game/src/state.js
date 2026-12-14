@@ -15,6 +15,7 @@ export function newGame(seed = 7) {
     lure: 3,
     toolsOwned: [false, false, false, false, false],
     minutesLeft: 173,
+    dayLength: 480,
     log: [
       { name: 'Coral Bream', kg: 3.2, banked: 40, action: 'LANDED' },
       { name: 'Amber Trout', kg: 4.8, banked: 60, action: 'LANDED' },
@@ -55,6 +56,7 @@ export function landFish(state, species) {
 }
 
 export function releaseFish(state, species) {
+  state.caught += 1;
   state.released += 1;
   state.stack = Math.min(mercyCap(state), state.stack + 1);
   state.log.push({ name: species.name, kg: species.kg, banked: 0, action: `RELEASED x${Math.pow(1.25, state.stack).toFixed(2)}` });
@@ -68,6 +70,20 @@ export function snapLine(state) {
   state.mode = 'ready';
   state.message = `SNAP! Paid 0c, stack erased (lost ${lost}c plan)`;
   return lost;
+}
+
+// The day clock is real: one game minute burns per real second of live
+// play, and at zero the day ends. Tide Clock adds 120 minutes to both
+// minutesLeft and dayLength, so it truly extends the end of the day.
+export function tickDay(state, dt) {
+  if (state.mode === 'won' || state.mode === 'dayend') return state;
+  state.minutesLeft = Math.max(0, state.minutesLeft - dt);
+  if (state.minutesLeft <= 0) {
+    state.mode = state.won ? 'won' : 'dayend';
+    state.fish = null;
+    state.message = state.won ? 'Day won' : 'Day over: goal missed';
+  }
+  return state;
 }
 
 export function ledgerTotal(state) {

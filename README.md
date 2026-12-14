@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/mgigin/mercy-stack-fishing/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/mgigin/mercy-stack-fishing/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-**MERCY STACK — 18 Named Fish, 2 Bosses, and Every Release Raises the Next Fish ×1.25**
+**MERCY STACK — 18 Named Fish incl. 2 Bosses, and Every Release Raises the Next Fish ×1.25**
 
 One bright risograph day on Saint Brine Deep. Landing a fish banks its
 coins at once and resets the mercy stack; releasing it banks nothing and
